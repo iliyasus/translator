@@ -1,0 +1,91 @@
+import sounddevice as sd
+import numpy as np
+import scipy.io.wavfile as wav
+import speech_recognition as sr
+from googletrans import Translator
+import random, os, time
+
+
+LIVES = 5
+translator = Translator()
+recognizer = sr.Recognizer()
+
+
+words_easy = ["кот", "собака", "яблоко", "стол", "книга"]
+words_medium = ["машина", "дерево", "компьютер", "река", "телефон"]
+words_hard = ["воображение", "преподаватель", "разочарование", "обстоятельство", "возможность"]
+
+
+def record_voice(duration=3, fs=44100, filename="temp.wav"):
+    print("🎤Говори...")
+    recording = sd.rec(int(duration * fs), samplerate=fs, channels=1, dtype="int16")
+    sd.wait()
+    wav.write(filename, fs, recording)
+    return filename
+
+
+def recognize_speech(filename="temp.wav"):
+    with sr.AudioFile(filename) as source:
+        audio = recognizer.record(source)
+        try:
+            return recognizer.recognize_google(audio, language="en-US").lower()
+        except:
+            return ""
+
+
+def play_game(words):
+    lives = LIVES
+    score = 0
+
+    print("\n⏳ Подготовься! Игра начнётся через...")
+    for i in range(3, 0, -1):
+        print(f"{i}...")
+        time.sleep(1)
+
+    while lives > 0:
+        word = random.choice(words)
+        target = translator.translate(word, src="ru", dest="en").text.lower()
+
+        print(f"\n📝 Переведи слово: {word} (скажи вслух на английском)")
+        filename = record_voice()
+        answer = recognize_speech(filename)
+
+        if not answer:
+            print("❌ Не удалось распознать речь")
+            lives -= 1
+        elif answer == target:
+            print(f"✅Верно! ({answer})")
+            score += 10
+        else:
+            print(f"❌ Ошибка! Ты сказал: {answer}, правильный перевод: {target}")
+            lives -= 1
+
+        print(f"❤️ Жизни: {lives} |⭐ Очки: {score}")
+        time.sleep(2)  
+
+    print("\n GAME OVER 💀")
+    print(f"🏆 Твой итоговый счёт: {score}")
+
+
+def main():
+    while True:
+        print("\n🎮 Добро пожаловать в Voice Vocab!")
+        print("Выбери уровень сложности: 1 - Лёгкий, 2 - Средний, 3 - Сложный")
+        choice = input("👉 Ввод: ")
+
+        if choice == "1":
+            words = words_easy
+        elif choice == "2":
+            words = words_medium
+        else:
+            words = words_hard
+
+        play_game(words)
+
+        again = input("\n🔄  Хочешь сыграть ещё раз? (y/n): ").lower()
+        if again != "y":
+            print("👋  Спасибо за игру! До встречи!")
+            break
+
+if __name__ == "__main__":
+    main()
